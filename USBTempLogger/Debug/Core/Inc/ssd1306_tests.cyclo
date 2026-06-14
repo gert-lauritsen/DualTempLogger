@@ -1,0 +1,4 @@
+../Core/Inc/ssd1306_tests.c:6:6:ssd1306_TestBorder	8
+../Core/Inc/ssd1306_tests.c:35:6:ssd1306_TestFonts	1
+../Core/Inc/ssd1306_tests.c:48:6:ssd1306_TestFPS	2
+../Core/Inc/ssd1306_tests.c:84:6:ssd1306_TestAll	1

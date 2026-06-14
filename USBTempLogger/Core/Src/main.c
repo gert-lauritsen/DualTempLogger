@@ -23,10 +23,12 @@
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
-//#define max31855
-#define oled
+#define max31855
+//#define oled
+#include <stdio.h>
 #include "string.h"
 #include "usbd_cdc_if.h"
+#include "usbd_def.h"
 
 #ifdef max31855
   #include "max31855.h"
@@ -53,8 +55,6 @@
 /* USER CODE END PM */
 
 /* Private variables ---------------------------------------------------------*/
-I2C_HandleTypeDef hi2c1;
-
 SPI_HandleTypeDef hspi1;
 
 TIM_HandleTypeDef htim2;
@@ -69,35 +69,14 @@ void SystemClock_Config(void);
 static void MX_GPIO_Init(void);
 static void MX_SPI1_Init(void);
 static void MX_TIM2_Init(void);
-static void MX_I2C1_Init(void);
 /* USER CODE BEGIN PFP */
 
 /* USER CODE END PFP */
 
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
-void DisplayData() {
- char str[25];
-    ssd1306_Fill(Black);
-    ssd1306_SetCursor(20, 20);
-    sprintf(&str[0],"%.1fC",temperature[0]);
-    ssd1306_WriteString(str, Font_16x26, White);
-    ssd1306_SetCursor(130-16, 64-26);
-    if (heat>0) ssd1306_WriteString("*", Font_16x26, White); else ssd1306_WriteString(" ", Font_16x26, White);
-    ssd1306_UpdateScreen();
-}
 
-void Heat() {
-	if (temperature[0]>600) {
-		HAL_GPIO_WritePin(Relay_GPIO_Port, Relay_Pin, GPIO_PIN_RESET);
-		heat=0;
-	}
-	if (temperature[0]<580) {
-		HAL_GPIO_WritePin(Relay_GPIO_Port, Relay_Pin, GPIO_PIN_SET);
-		heat=1;
-	}
 
-}
 
 /* USER CODE END 0 */
 
@@ -107,6 +86,7 @@ void Heat() {
   */
 int main(void)
 {
+
   /* USER CODE BEGIN 1 */
 
   /* USER CODE END 1 */
@@ -132,7 +112,6 @@ int main(void)
   MX_SPI1_Init();
   MX_TIM2_Init();
   MX_USB_DEVICE_Init();
-  MX_I2C1_Init();
   /* USER CODE BEGIN 2 */
 #ifdef oled
   ssd1306_Init();
@@ -151,20 +130,21 @@ int main(void)
   {
 	  uint8_t buffer[200];
 
-	  temperature[0]= max6675_readTemp(3);
-	  Heat();
-	  DisplayData();
+	//  temperature[0]= max31855_readTemp(0);
 
-/*	  for (int i=0; i<4; i++) {
+	  for (int i=0; i<2; i++) {
         #ifdef max31855
 		  temperature[i]= max31855_readTemp(i);
         #elif
 		  temperature[i]= max6675_readTemp(i);
         #endif
 		  HAL_Delay(1);
-	  }*/
+	  }
 
-	  int len=sprintf(&buffer,"{\"temp1\":%.2f,\"temp2\":%.2f,\"temp3\":%.2f,\"temp4\":%.2f}\r\n",temperature[3],temperature[0],temperature[1],temperature[2]);
+	  int len = snprintf((char*)buffer, sizeof(buffer),
+	                     "{\"temp1\":%.2f,\"temp2\":%.2f}\r\n",
+	                     temperature[0], temperature[1]);
+
 	  CDC_Transmit_FS(buffer, len);
 	  HAL_Delay(300);
     /* USER CODE END WHILE */
@@ -187,6 +167,7 @@ void SystemClock_Config(void)
   /** Configure the main internal regulator output voltage
   */
   __HAL_PWR_VOLTAGESCALING_CONFIG(PWR_REGULATOR_VOLTAGE_SCALE1);
+
   /** Initializes the RCC Oscillators according to the specified parameters
   * in the RCC_OscInitTypeDef structure.
   */
@@ -202,6 +183,7 @@ void SystemClock_Config(void)
   {
     Error_Handler();
   }
+
   /** Initializes the CPU, AHB and APB buses clocks
   */
   RCC_ClkInitStruct.ClockType = RCC_CLOCKTYPE_HCLK|RCC_CLOCKTYPE_SYSCLK
@@ -215,59 +197,12 @@ void SystemClock_Config(void)
   {
     Error_Handler();
   }
-  PeriphClkInit.PeriphClockSelection = RCC_PERIPHCLK_I2C1|RCC_PERIPHCLK_USB;
-  PeriphClkInit.I2c1ClockSelection = RCC_I2C1CLKSOURCE_PCLK1;
+  PeriphClkInit.PeriphClockSelection = RCC_PERIPHCLK_USB;
   PeriphClkInit.UsbClockSelection = RCC_USBCLKSOURCE_HSI48;
   if (HAL_RCCEx_PeriphCLKConfig(&PeriphClkInit) != HAL_OK)
   {
     Error_Handler();
   }
-}
-
-/**
-  * @brief I2C1 Initialization Function
-  * @param None
-  * @retval None
-  */
-static void MX_I2C1_Init(void)
-{
-
-  /* USER CODE BEGIN I2C1_Init 0 */
-
-  /* USER CODE END I2C1_Init 0 */
-
-  /* USER CODE BEGIN I2C1_Init 1 */
-
-  /* USER CODE END I2C1_Init 1 */
-  hi2c1.Instance = I2C1;
-  hi2c1.Init.Timing = 0x00707CBB;
-  hi2c1.Init.OwnAddress1 = 0;
-  hi2c1.Init.AddressingMode = I2C_ADDRESSINGMODE_7BIT;
-  hi2c1.Init.DualAddressMode = I2C_DUALADDRESS_DISABLE;
-  hi2c1.Init.OwnAddress2 = 0;
-  hi2c1.Init.OwnAddress2Masks = I2C_OA2_NOMASK;
-  hi2c1.Init.GeneralCallMode = I2C_GENERALCALL_DISABLE;
-  hi2c1.Init.NoStretchMode = I2C_NOSTRETCH_DISABLE;
-  if (HAL_I2C_Init(&hi2c1) != HAL_OK)
-  {
-    Error_Handler();
-  }
-  /** Configure Analogue filter
-  */
-  if (HAL_I2CEx_ConfigAnalogFilter(&hi2c1, I2C_ANALOGFILTER_ENABLE) != HAL_OK)
-  {
-    Error_Handler();
-  }
-  /** Configure Digital filter
-  */
-  if (HAL_I2CEx_ConfigDigitalFilter(&hi2c1, 0) != HAL_OK)
-  {
-    Error_Handler();
-  }
-  /* USER CODE BEGIN I2C1_Init 2 */
-
-  /* USER CODE END I2C1_Init 2 */
-
 }
 
 /**
@@ -361,6 +296,9 @@ static void MX_TIM2_Init(void)
 static void MX_GPIO_Init(void)
 {
   GPIO_InitTypeDef GPIO_InitStruct = {0};
+  /* USER CODE BEGIN MX_GPIO_Init_1 */
+
+  /* USER CODE END MX_GPIO_Init_1 */
 
   /* GPIO Ports Clock Enable */
   __HAL_RCC_GPIOA_CLK_ENABLE();
@@ -389,6 +327,9 @@ static void MX_GPIO_Init(void)
   GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
   HAL_GPIO_Init(GPIOB, &GPIO_InitStruct);
 
+  /* USER CODE BEGIN MX_GPIO_Init_2 */
+
+  /* USER CODE END MX_GPIO_Init_2 */
 }
 
 /* USER CODE BEGIN 4 */
@@ -423,5 +364,3 @@ void assert_failed(uint8_t *file, uint32_t line)
   /* USER CODE END 6 */
 }
 #endif /* USE_FULL_ASSERT */
-
-/************************ (C) COPYRIGHT STMicroelectronics *****END OF FILE****/

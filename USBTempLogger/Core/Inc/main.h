@@ -68,6 +68,7 @@ void Error_Handler(void);
 #define CS4_GPIO_Port GPIOB
 #define Relay_Pin GPIO_PIN_3
 #define Relay_GPIO_Port GPIOB
+
 /* USER CODE BEGIN Private defines */
 
 /* USER CODE END Private defines */
@@ -77,5 +78,3 @@ void Error_Handler(void);
 #endif
 
 #endif /* __MAIN_H */
-
-/************************ (C) COPYRIGHT STMicroelectronics *****END OF FILE****/
