@@ -17,7 +17,7 @@ USBTempLogger er en STM32-baseret temperaturmåler og datalogger udviklet til m�
 * SSD1306 OLED-display kan aktiveres med compile-time define
 * JSON-output via USB
 * Udviklet i STM32CubeIDE
-
+* SCPI understøttelse
 ---
 
 # Hardware
